@@ -1,0 +1,81 @@
+// Browser check of assets/app.js: autosave, local draft, languages, errors, WebMCP tool and a full submission.
+// Run it against a disposable installation, because it stores one response:
+//   php -S 127.0.0.1:8000 & npm install --no-save playwright-core && node tests/browser/smoke.mjs
+// Set CHROME_PATH if Chrome is not installed in the standard place.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+
+const url = `${process.env.BASE_URL ?? 'http://127.0.0.1:8000'}/demo/`;
+const browser = await chromium.launch(
+  process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' },
+);
+const open = async (options = {}) => {
+  const page = await (await browser.newContext(options)).newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(String(error)));
+  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) page.problems.push(m.text()); });
+  page.on('request', (r) => { if (!r.url().startsWith(new URL(url).origin)) page.problems.push(`external: ${r.url()}`); });
+  // Stand-in for the browser API: keeps the registered tool where the test can call it.
+  await page.addInitScript(() => { window.toolManager = { registerTool: async (tool) => { window.testTool = tool; } }; });
+  await page.goto(url);
+  return page;
+};
+const links = (page) => page.locator('[name="links[]"]').evaluateAll((all) => all.map((el) => el.value).filter(Boolean));
+const step = async (name, work) => { await work(); console.log(`ok - ${name}`); };
+
+try {
+  const page = await open();
+  await step('answers are saved after moving to the next field', async () => {
+    const saved = page.waitForResponse((r) => r.request().method() === 'POST');
+    await page.fill('[name=name]', 'Ann');
+    await page.keyboard.press('Tab');
+    assert.equal((await (await saved).json()).ok, true);
+  });
+  await step('the draft survives a reload, consent does not', async () => {
+    await page.check('[name=consent]');
+    await page.reload();
+    assert.equal(await page.inputValue('[name=name]'), 'Ann');
+    assert.equal(await page.isChecked('[name=consent]'), false);
+  });
+  await step('the agent tool fills every kind of field but never consent', async () => {
+    const result = await page.evaluate(() => window.testTool.execute({
+      email: 'ann@example.com', site: 'example.com', offer: 'both', difficulty: 4, suppliers: true,
+      channels: ['search', 'ads'], links: ['a.com', 'b.com', 'c.com', 'd.com'],
+      format: 'unknown', consent: true, contact_url_confirm: 'x',
+    }));
+    assert.deepEqual(result.rejected.sort(), ['consent', 'contact_url_confirm', 'format']);
+    assert.equal(result.submitted, false);
+    assert.deepEqual(await links(page), ['a.com', 'b.com', 'c.com', 'd.com']);
+    assert.equal(await page.locator('[name="channels[]"]:checked').count(), 2);
+    assert.equal(await page.isChecked('[name=suppliers]'), true);
+    assert.equal(await page.isChecked('[name=consent]'), false);
+    assert.equal(await page.inputValue('[name=contact_url_confirm]'), '');
+  });
+  await step('switching the language keeps the answers', async () => {
+    await page.click('nav button');
+    await page.click('nav a[href*="lang=es"]');
+    await page.waitForURL(/lang=es/);
+    assert.equal(await page.getAttribute('html', 'lang'), 'es');
+    assert.equal(await page.inputValue('[name=name]'), 'Ann');
+  });
+  await step('a missing consent moves focus to the error summary', async () => {
+    await page.click('#survey-form button[type=submit]');
+    await page.waitForSelector('#ms-errors');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'ms-errors');
+    assert.equal(await page.inputValue('[name=name]'), 'Ann');
+  });
+  await step('a complete form is accepted', async () => {
+    await page.check('[name=consent]');
+    await page.click('#survey-form button[type=submit]');
+    await page.waitForURL(/done=1/);
+  });
+  assert.deepEqual(page.problems, []);
+  await step('dark theme and no horizontal scrolling at 320 px', async () => {
+    const phone = await open({ viewport: { width: 320, height: 700 }, colorScheme: 'dark' });
+    assert.equal(await phone.getAttribute('html', 'data-bs-theme'), 'dark');
+    assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    assert.deepEqual(phone.problems, []);
+  });
+} finally {
+  await browser.close();
+}

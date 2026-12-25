@@ -1,0 +1,35 @@
+{
+  "name": "MarkSurvey",
+  "logo": "logo.svg",
+  "home_url": "",
+  "footer": {
+    "en": "Built with [MarkSurvey](https://github.com/Doctorrr/php-markdown-survey)",
+    "ru": "Работает на [MarkSurvey](https://github.com/Doctorrr/php-markdown-survey)",
+    "es": "Creado con [MarkSurvey](https://github.com/Doctorrr/php-markdown-survey)",
+    "zh": "由 [MarkSurvey](https://github.com/Doctorrr/php-markdown-survey) 构建"
+  },
+  "font": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", \"Noto Sans SC\", sans-serif",
+  "radius": "0.5rem",
+  "colors": {
+    "light": {
+      "primary": "#0f766e",
+      "on_primary": "#ffffff",
+      "background": "#f5f7f6",
+      "surface": "#ffffff",
+      "text": "#1b2422",
+      "muted": "#53615d",
+      "border": "#7b8984",
+      "danger": "#b42318"
+    },
+    "dark": {
+      "primary": "#5eead4",
+      "on_primary": "#06231f",
+      "background": "#0f1514",
+      "surface": "#182120",
+      "text": "#e6eeeb",
+      "muted": "#a5b4af",
+      "border": "#71827c",
+      "danger": "#ffa198"
+    }
+  }
+}

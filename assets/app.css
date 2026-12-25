@@ -1,0 +1,50 @@
+/* Layout and Bootstrap overrides. Colors, font and radius come from brand.json. */
+body { display: flex; min-height: 100vh; flex-direction: column; line-height: 1.6; }
+main { flex: 1; width: 100%; }
+.ms-container { width: 100%; max-width: 46rem; margin-inline: auto; padding-inline: 1rem; }
+.ms-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding-block: 1.25rem; }
+.ms-brand { display: inline-flex; align-items: center; gap: .625rem; color: inherit; font-weight: 650; font-size: 1.125rem; text-decoration: none; }
+.ms-intro { padding-block: 1.5rem .5rem; }
+.ms-intro h1 { margin-bottom: 1rem; font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.ms-meta, .ms-note, .ms-status, .ms-agent p, .ms-footer, .form-text { color: var(--bs-secondary-color); }
+.ms-note { margin-bottom: 1rem; }
+.ms-card { margin-bottom: 1.5rem; padding: 1.25rem; border: 1px solid color-mix(in srgb, var(--ms-border) 35%, transparent); border-radius: calc(var(--bs-border-radius) * 1.5); background: var(--ms-surface); }
+@media (min-width: 40rem) { .ms-card { padding: 2rem; } }
+.ms-card h2 { margin-bottom: 1.25rem; font-size: 1.375rem; font-weight: 650; }
+.ms-field { margin-bottom: 1.5rem; }
+.ms-field:last-child { margin-bottom: 0; }
+.ms-field legend, .form-label { float: none; margin-bottom: .375rem; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.form-text { margin: 0 0 .5rem; font-size: .9375rem; }
+.ms-required, .ms-error { color: var(--ms-danger); }
+.ms-error { margin-top: .5rem; font-weight: 600; }
+.form-control, .form-select, .form-check-input { border-color: var(--ms-border); background-color: var(--ms-surface); color: inherit; }
+.form-control, .form-select { min-height: 2.75rem; }
+[aria-invalid="true"].form-control, [aria-invalid="true"].form-select, [aria-invalid="true"] .form-check-input, .form-check-input[aria-invalid="true"] { border-color: var(--ms-danger); }
+.form-check { min-height: 2rem; padding-block: .1875rem; }
+.form-check-input { width: 1.375em; height: 1.375em; margin-top: .125em; margin-inline-start: -1.75em; }
+.form-check { padding-inline-start: 2em; }
+.form-check-input:checked { border-color: var(--bs-primary); background-color: var(--bs-primary); }
+.form-check-label { padding-inline-start: .125rem; }
+[data-bs-theme="dark"] .form-check-input:checked[type="checkbox"] { --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%2306231f' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e"); }
+[data-bs-theme="dark"] .form-check-input:checked[type="radio"] { --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%2306231f'/%3e%3c/svg%3e"); }
+.ms-links { display: grid; gap: .5rem; }
+.ms-scale { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+.ms-scale .form-check { min-width: 3.25rem; }
+.btn-primary { --bs-btn-color: var(--ms-on-primary); --bs-btn-bg: var(--bs-primary); --bs-btn-border-color: var(--bs-primary); --bs-btn-hover-color: var(--ms-on-primary); --bs-btn-hover-bg: color-mix(in srgb, var(--bs-primary) 88%, var(--bs-body-color)); --bs-btn-hover-border-color: transparent; --bs-btn-active-color: var(--ms-on-primary); --bs-btn-active-bg: var(--bs-primary); --bs-btn-active-border-color: transparent; }
+.ms-btn-quiet { --bs-btn-color: var(--bs-body-color); --bs-btn-border-color: var(--ms-border); --bs-btn-hover-color: var(--bs-body-color); --bs-btn-hover-border-color: var(--bs-primary); --bs-btn-active-color: var(--bs-body-color); --bs-btn-active-border-color: var(--bs-primary); white-space: normal; }
+.dropdown-menu { --bs-dropdown-bg: var(--ms-surface); --bs-dropdown-link-active-bg: var(--bs-primary); --bs-dropdown-link-active-color: var(--ms-on-primary); }
+.ms-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.ms-status { min-height: 1.6em; margin-top: 1rem; }
+.ms-agent { margin-bottom: 1.5rem; padding: 1rem 1.25rem; border: 1px dashed var(--ms-border); border-radius: var(--bs-border-radius); }
+.ms-agent p { margin: .5rem 0 0; }
+.ms-errors { margin-bottom: 1.5rem; padding: 1.25rem; border: 2px solid var(--ms-danger); border-radius: var(--bs-border-radius); background: var(--ms-surface); }
+.ms-errors h2 { font-size: 1.125rem; font-weight: 650; }
+.ms-errors ul { margin: 0; }
+.ms-footer { border-top: 1px solid color-mix(in srgb, var(--ms-border) 35%, transparent); }
+.ms-extra { position: absolute; inset-inline-start: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.ms-skip { position: absolute; z-index: 10; top: .5rem; inset-inline-start: .5rem; padding: .5rem 1rem; background: var(--bs-primary); color: var(--ms-on-primary); transform: translateY(-200%); }
+.ms-skip:focus { transform: none; }
+:is(a, button, input, select, textarea, .form-control, .form-select, .form-check-input, .btn, .dropdown-item):focus-visible { outline: 3px solid var(--bs-primary); outline-offset: 2px; box-shadow: none; }
+#survey-form:focus { outline: none; }
+.ms-errors:focus { outline: 3px solid var(--ms-danger); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

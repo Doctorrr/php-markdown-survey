@@ -1,0 +1,8 @@
+/vendor/
+/config.local.php
+/data/*
+!/data/.htaccess
+/.phpunit.cache/
+/composer.lock
+.DS_Store
+/node_modules/

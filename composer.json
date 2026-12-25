@@ -1,0 +1,34 @@
+{
+    "name": "doctorrr/php-markdown-survey",
+    "description": "MarkSurvey: a lightweight PHP survey and form builder. Markdown in, accessible multilingual forms out.",
+    "type": "project",
+    "license": "MIT",
+    "keywords": ["survey", "form-builder", "questionnaire", "markdown", "php", "sqlite", "webmcp", "accessibility"],
+    "require": {
+        "php": ">=8.4",
+        "ext-intl": "*",
+        "ext-mbstring": "*",
+        "ext-pdo": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.0"
+    },
+    "suggest": {
+        "ext-pdo_sqlite": "Default database",
+        "ext-pdo_pgsql": "PostgreSQL support",
+        "ext-pdo_mysql": "MySQL and MariaDB support"
+    },
+    "autoload": {
+        "psr-4": { "MarkSurvey\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "MarkSurvey\\Tests\\": "tests/" }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "lint": "php bin/lint.php"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

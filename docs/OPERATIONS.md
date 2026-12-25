@@ -1,0 +1,101 @@
+# Operations
+
+## Deployment checklist
+
+1. `php bin/lint.php` reports no errors.
+2. `/demo/` or your survey opens, and the language menu works.
+3. These addresses return 403 or 404: `/config.php`, `/data/survey.sqlite`, `/surveys/demo.en.md`, `/brand.json`. If any file is shown, the server ignores `.htaccess`: **do not publish the site** until this is fixed.
+4. HTTPS works; then uncomment the redirect in `.htaccess`.
+5. A test response arrives by email and in Telegram. If not, look in `data/app.log`.
+6. Both cron jobs from the README run, and a file appears in `data/backups/`.
+7. The consent text and the PDF are your own.
+
+If your hosting allows it, move the data out of the web root:
+
+```php
+'data_dir' => '/home/account/marksurvey-data',
+'db' => ['dsn' => 'sqlite:/home/account/marksurvey-data/survey.sqlite'],
+```
+
+Behind a reverse proxy, list its address in `trusted_proxies`. Otherwise all visitors share one rate limit.
+
+## Reading answers
+
+There is no page for viewing answers, on purpose. Copy the database file or a backup and open it in any SQLite client.
+
+Each row of `responses` holds the same answers twice:
+
+- `data`: keys and values, for example `{"size":"solo"}`;
+- `data_text`: questions and answers in the visitor's language, for example `[{"q":"Team size","a":"Just me"}]`.
+
+`completed_at` is empty for unfinished responses. Times are in UTC.
+
+Finished responses as a table:
+
+```sql
+CREATE VIEW IF NOT EXISTS demo_answers AS
+SELECT id, locale, completed_at,
+       json_extract(data, '$.name')       AS name,
+       json_extract(data, '$.email')      AS email,
+       json_extract(data, '$.difficulty') AS difficulty,
+       consent_invite_at IS NOT NULL      AS wants_invite
+FROM responses
+WHERE survey = 'demo' AND completed_at IS NOT NULL;
+```
+
+How often each option was chosen in a `checkboxes` field:
+
+```sql
+SELECT option.value, count(*) AS answers
+FROM responses, json_each(responses.data, '$.channels') AS option
+WHERE survey = 'demo' AND completed_at IS NOT NULL
+GROUP BY option.value
+ORDER BY answers DESC;
+```
+
+Delete one person's data, including unfinished responses (write the address in lowercase):
+
+```sql
+DELETE FROM notifications WHERE response_id IN (SELECT id FROM responses WHERE lower(email) = 'ann@example.com');
+DELETE FROM responses WHERE lower(email) = 'ann@example.com';
+```
+
+Backups keep deleted data until they expire (`backup_keep_days`, 14 days by default).
+
+## Backups
+
+`bin/backup.php` makes a consistent copy with `VACUUM INTO`. If that fails, it copies the file. Copies are stored in `data/backups/` on the same server, so download them regularly.
+
+To restore, stop the site, replace `data/survey.sqlite` with a copy, delete `survey.sqlite-wal` and `survey.sqlite-shm` if they exist, and check that PHP can write to the file. Keep `data/secret.key`: without it, visitors cannot update earlier responses from their browser.
+
+## PostgreSQL and MySQL
+
+Copy `config.pgsql.example.php` or `config.mysql.example.php` to `config.local.php` and change the values. Tables are created on first use. Back up with `pg_dump` or `mysqldump`; `bin/backup.php` prints an example. Existing SQLite answers are not moved.
+
+## Notifications
+
+Every submission is queued, then sent by a separate process for each channel. If the hosting does not allow starting processes, cron sends them. Failed messages are repeated up to 6 times.
+
+- Email: use a `from` address on your own domain, with SPF and DKIM configured. An empty SMTP host means PHP `mail()`.
+- Telegram: create a bot with @BotFather and set `bot_token` and `chat_id`. Answers are not included unless you enable `include_answers`, because Telegram is a third-party service.
+
+## Another interface language
+
+Copy `lang/en.php` to `lang/{code}.php`, translate the values and run `composer test`, which checks that no text is missing.
+
+## nginx
+
+`.htaccess` does not work in nginx. The equivalent for a site in the domain root:
+
+```nginx
+location ~ ^/assets/[A-Za-z0-9_./-]+\.(css|js)$ { try_files $uri =404; }
+location ~* ^/[A-Za-z0-9_-]+\.(png|jpe?g|webp|svg|pdf)$ { try_files $uri =404; }
+location / {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+    fastcgi_param SCRIPT_NAME /index.php;
+    fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+}
+```
+
+This nginx example is not covered by automated tests; go through the checklist above after setting it up.

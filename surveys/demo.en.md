@@ -48,7 +48,7 @@ Short answers are fine.
 
 ## Consent
 
-- [consent] consent | I agree to the processing of my data. Replace this text and link to your own PDF: `[policy](privacy.pdf)`
+- [consent] consent | I agree to the processing of my data as described in the [privacy policy](demo-privacy.pdf)
 - [consent_invite] consent_invite | Send me an invitation when the service launches
 
 # @thanks

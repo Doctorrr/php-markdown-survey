@@ -17,12 +17,13 @@ final class LintTest extends TestCase
             'same fields' => [$radio . "  - s: Малый\n  - l: Большой\n", 0],
             'different option value' => [$radio . "  - s: Малый\n  - xl: Большой\n", 1],
             'different key' => ["- [radio] razmer | Размер\n  - s: Малый\n  - l: Большой\n", 1],
+            'missing PDF' => ["Text with a [policy](no-such-file.pdf).\n\n" . $radio . "  - s: Малый\n  - l: Большой\n", 1],
             'different type' => ["- [select] size | Размер\n  - s: Малый\n  - l: Большой\n", 1],
         ];
     }
 
     #[DataProvider('translations')]
-    public function testTranslationsMustHaveTheSameFields(string $russian, int $expected): void
+    public function testMistakesAreReported(string $russian, int $expected): void
     {
         $dir = sys_get_temp_dir() . '/marksurvey-lint-' . bin2hex(random_bytes(6));
         mkdir($dir);

@@ -48,7 +48,7 @@ Puede responder brevemente.
 
 ## Consentimiento
 
-- [consent] consent | Acepto el tratamiento de mis datos. Sustituya este texto y enlace su propio PDF: `[política](privacy.pdf)`
+- [consent] consent | Acepto el tratamiento de mis datos según la [política de privacidad](demo-privacy.pdf)
 - [consent_invite] consent_invite | Envíenme una invitación cuando se lance el servicio
 
 # @thanks

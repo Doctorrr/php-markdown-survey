@@ -107,6 +107,9 @@ final class Markdown
     {
         $raw = html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         if (preg_match(self::LOCAL_PDF, $raw)) {
+            if (!is_file($this->root . '/' . $raw)) {
+                $this->problem('PDF is missing: ' . $raw);
+            }
             return '<a href="' . Html::e($this->baseUrl . '/' . $raw) . '" target="_blank" rel="noopener">';
         }
         if (preg_match('~^mailto:[^\s<>"\']+$~Di', $raw)) {

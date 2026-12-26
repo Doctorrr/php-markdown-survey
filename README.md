@@ -89,7 +89,7 @@ To try it on your computer, run `php -S 127.0.0.1:8000` and open <http://127.0.0
 
 ## Before you collect real answers
 
-- The consent text in the demo is a placeholder. Ask a lawyer to prepare yours.
+- The consent text in the demo and `demo-privacy.pdf` are placeholders. Ask a lawyer to prepare yours.
 - By default, unfinished answers reach the server **before** consent is ticked. Set `autosave_requires_consent` to `true` to change that.
 - By default, a new submission with the same email replaces the earlier one, and email ownership is not verified. Set `match_by_email` to `false` to change that.
 

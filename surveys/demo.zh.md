@@ -48,7 +48,7 @@ minutes: 3
 
 ## 同意
 
-- [consent] consent | 我同意处理我的数据。请替换此文本并链接您自己的 PDF：`[政策](privacy.pdf)`
+- [consent] consent | 我同意按照[隐私政策](demo-privacy.pdf)处理我的数据
 - [consent_invite] consent_invite | 服务上线时请向我发送邀请
 
 # @thanks

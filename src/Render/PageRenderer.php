@@ -117,8 +117,9 @@ final class PageRenderer
     private function logoFile(): ?string
     {
         $logo = $this->brand->text('logo');
-        $valid = preg_match('/^[A-Za-z0-9_-]+\.(?:svg|png|jpe?g|webp)$/Di', $logo) && is_file($this->root . '/' . $logo);
-        return $valid ? $logo : null;
+        return preg_match('/^[A-Za-z0-9_-]+\.(?:svg|png|jpe?g|webp)$/Di', $logo)
+            ? Markdown::publicPath($this->root, $logo)
+            : null;
     }
 
     private function asset(string $file): string

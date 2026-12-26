@@ -1,4 +1,4 @@
-# Only index.php, /assets/ and images or PDFs in this directory are public.
+# Only index.php, /assets/ and images or PDFs in this directory (their old place) are public.
 Options -Indexes -MultiViews
 DirectoryIndex index.php
 
@@ -8,7 +8,7 @@ DirectoryIndex index.php
     # RewriteCond %{HTTPS} !=on
     # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
     RewriteRule ^index\.php$ - [L]
-    RewriteRule ^assets/[A-Za-z0-9_./-]+\.(?:css|js)$ - [L]
+    RewriteRule ^assets/[A-Za-z0-9_./-]+\.(?:css|js|png|jpe?g|webp|svg|pdf)$ - [NC,L]
     RewriteRule ^[A-Za-z0-9_-]+\.(?:png|jpe?g|webp|svg|pdf)$ - [NC,L]
     # Everything else, including /{survey}/ and private files, goes to the application.
     RewriteRule ^ index.php [L]

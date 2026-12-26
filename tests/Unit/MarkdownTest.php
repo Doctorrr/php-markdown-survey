@@ -32,7 +32,21 @@ final class MarkdownTest extends TestCase
             $this->markdown->inline('[x](https://e.com/?a=1&b=2)'),
         );
         self::assertSame('<a href="mailto:a@b.co">x</a>', $this->markdown->inline('[x](mailto:a@b.co)'));
-        self::assertStringContainsString('href="/base/privacy.pdf"', $this->markdown->inline('[x](privacy.pdf)'));
+        self::assertStringContainsString('href="/base/assets/privacy.pdf"', $this->markdown->inline('[x](privacy.pdf)'));
+    }
+
+    public function testFilesNextToIndexStillWork(): void
+    {
+        $root = sys_get_temp_dir() . '/marksurvey-files-' . bin2hex(random_bytes(6));
+        mkdir($root . '/assets', 0700, true);
+        touch($root . '/a.pdf');
+        $markdown = new Markdown($root, '');
+        self::assertStringContainsString('href="/a.pdf"', $markdown->inline('[x](a.pdf)'));
+        touch($root . '/assets/a.pdf');
+        self::assertStringContainsString('href="/assets/a.pdf"', $markdown->inline('[x](a.pdf)'));
+        array_map(unlink(...), [$root . '/assets/a.pdf', $root . '/a.pdf']);
+        rmdir($root . '/assets');
+        rmdir($root);
     }
 
     public function testMarkupInsideAttributesIsLeftAlone(): void
@@ -43,7 +57,7 @@ final class MarkdownTest extends TestCase
     public function testImage(): void
     {
         $html = $this->markdown->inline('![An "alt"](demo.png)');
-        self::assertStringContainsString('src="/base/demo.png" alt="An &quot;alt&quot;" width="1200"', $html);
+        self::assertStringContainsString('src="/base/assets/demo.png" alt="An &quot;alt&quot;" width="1200"', $html);
         self::assertSame('gone', $this->markdown->inline('![gone](missing.png)'));
     }
 

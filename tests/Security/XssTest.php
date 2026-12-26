@@ -120,7 +120,7 @@ final class XssTest extends AppTestCase
     {
         $html = new Markdown(realpath(self::ROOT), '')->inline($source);
         $this->assertClean('<!doctype html><p>' . $html . '</p>');
-        self::assertDoesNotMatchRegularExpression('~(?:href|src)="(?!https://e\.com/|/demo\.png")~', $html);
+        self::assertDoesNotMatchRegularExpression('~(?:href|src)="(?!https://e\.com/|/assets/demo\.png")~', $html);
     }
 
     public function testStrictContentSecurityPolicy(): void

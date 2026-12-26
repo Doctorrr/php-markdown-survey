@@ -72,7 +72,7 @@ PHP 8.4 or newer with `intl`, `mbstring` and `pdo_sqlite` (or `pdo_pgsql` / `pdo
    ];
    ```
 
-4. Edit `brand.json`, `logo.svg` and your survey, and put your privacy policy PDF next to `index.php`.
+4. Edit `brand.json` and your survey. Put your logo, images and privacy policy PDF into `assets/`.
 5. Check everything with `php bin/lint.php`.
 6. Add the cron jobs:
 
@@ -89,7 +89,7 @@ To try it on your computer, run `php -S 127.0.0.1:8000` and open <http://127.0.0
 
 ## Before you collect real answers
 
-- The consent text in the demo and `demo-privacy.pdf` are placeholders. Ask a lawyer to prepare yours.
+- The consent text in the demo and `assets/demo-privacy.pdf` are placeholders. Ask a lawyer to prepare yours.
 - By default, unfinished answers reach the server **before** consent is ticked. Set `autosave_requires_consent` to `true` to change that.
 - By default, a new submission with the same email replaces the earlier one, and email ownership is not verified. Set `match_by_email` to `false` to change that.
 

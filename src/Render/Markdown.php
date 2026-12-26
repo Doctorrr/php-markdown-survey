@@ -102,15 +102,27 @@ final class Markdown
         ) ?? '';
     }
 
+    /** Finds an image or PDF in assets/. Files next to index.php still work: they were kept there before. */
+    public static function publicPath(string $root, string $file): ?string
+    {
+        foreach (['assets/', ''] as $dir) {
+            if (is_file("{$root}/{$dir}{$file}")) {
+                return $dir . $file;
+            }
+        }
+        return null;
+    }
+
     /** @param string $url already HTML-escaped */
     private function linkOpen(string $url): ?string
     {
         $raw = html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         if (preg_match(self::LOCAL_PDF, $raw)) {
-            if (!is_file($this->root . '/' . $raw)) {
-                $this->problem('PDF is missing: ' . $raw);
+            $path = self::publicPath($this->root, $raw);
+            if ($path === null) {
+                $this->problem('PDF is missing: assets/' . $raw);
             }
-            return '<a href="' . Html::e($this->baseUrl . '/' . $raw) . '" target="_blank" rel="noopener">';
+            return '<a href="' . Html::e($this->baseUrl . '/' . ($path ?? 'assets/' . $raw)) . '" target="_blank" rel="noopener">';
         }
         if (preg_match('~^mailto:[^\s<>"\']+$~Di', $raw)) {
             return '<a href="' . $url . '">';
@@ -124,19 +136,19 @@ final class Markdown
 
     private function image(string $alt, string $file): string
     {
-        $path = $this->root . '/' . $file;
-        if (!preg_match(self::LOCAL_IMAGE, $file) || !is_file($path)) {
+        $path = preg_match(self::LOCAL_IMAGE, $file) ? self::publicPath($this->root, $file) : null;
+        if ($path === null) {
             $this->problem('Image is missing or not allowed: ' . $file);
             return $alt;
         }
-        $size = @getimagesize($path);
+        $size = @getimagesize($this->root . '/' . $path);
         if ($size === false) {
             $this->problem('File is not an image: ' . $file);
             return $alt;
         }
         return sprintf(
             '<img src="%s" alt="%s" width="%d" height="%d" class="img-fluid rounded" loading="lazy">',
-            Html::e($this->baseUrl . '/' . $file),
+            Html::e($this->baseUrl . '/' . $path),
             $alt,
             $size[0],
             $size[1],

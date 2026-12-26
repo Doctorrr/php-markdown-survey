@@ -196,6 +196,55 @@ final class NotifyTest extends AppTestCase
         self::assertStringNotContainsString('Private name', file_get_contents($this->dir . '/received.txt'));
     }
 
+    /** @param array<string,string> $env */
+    private function worker(array $env, string ...$arguments): string
+    {
+        $process = proc_open([PHP_BINARY, self::ROOT . '/bin/worker.php', ...$arguments], [1 => ['pipe', 'w']], $pipes, null, $env + getenv());
+        $output = (string) stream_get_contents($pipes[1]);
+        proc_close($process);
+        return $output;
+    }
+
+    public function testWorkerRunsWhenStartedByACgiSite(): void
+    {
+        self::assertStringContainsString('ready', $this->worker(['REQUEST_METHOD' => 'POST'], 'check'));
+    }
+
+    public function testWebProcessSendsWhenBackgroundPhpDoesNotWork(): void
+    {
+        $php = $this->dir . '/old-php';
+        file_put_contents($php, "#!/bin/sh\necho 'this is PHP 7.4'\nexit 1\n");
+        chmod($php, 0700);
+        $telegram = ['bot_token' => '1:abc', 'chat_id' => '42', 'api_url' => 'http://127.0.0.1:' . $this->server('telegram')];
+        $this->configure(['notify' => ['php_cli' => $php, 'telegram' => $telegram]]);
+        $response = $this->post(['company' => 'Acme', 'consent' => '1']);
+        ($response->afterSend)();
+        self::assertFileExists($this->dir . '/received.txt');
+        self::assertStringContainsString('this is PHP 7.4', (string) file_get_contents($this->dir . '/app.log'));
+        self::assertSame(0, new Dispatcher($this->config, $this->db(), new Log($this->dir . '/app.log'))->unsent());
+    }
+
+    public function testRetrySendsMessagesThatRanOutOfAttempts(): void
+    {
+        $telegram = ['bot_token' => '1:abc', 'chat_id' => '42', 'api_url' => 'http://127.0.0.1:' . $this->server('telegram')];
+        $this->configure(['notify' => ['telegram' => $telegram]]);
+        $this->post(['company' => 'Acme', 'consent' => '1']);
+        $this->db()->run('UPDATE notifications SET attempts = 6');
+        $dispatcher = new Dispatcher($this->config, $this->db(), new Log($this->dir . '/app.log'));
+        self::assertSame(0, $dispatcher->work('telegram'));
+        $dispatcher->retry();
+        self::assertSame(1, $dispatcher->work('telegram'));
+    }
+
+    public function testTestMessageReportsTheReason(): void
+    {
+        $telegram = ['bot_token' => '1:abc', 'chat_id' => '42', 'api_url' => 'http://127.0.0.1:1'];
+        $this->configure(['notify' => ['telegram' => $telegram]]);
+        $result = new Dispatcher($this->config, $this->db(), new Log($this->dir . '/app.log'))->test();
+        self::assertStringContainsString('127.0.0.1', (string) $result['telegram']);
+        self::assertStringNotContainsString('1:abc', (string) $result['telegram']);
+    }
+
     public function testNothingIsQueuedWithoutChannels(): void
     {
         $this->post(['company' => 'Acme', 'consent' => '1']);

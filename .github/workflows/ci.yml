@@ -20,7 +20,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: intl, mbstring, pdo_sqlite
+          extensions: intl, mbstring, curl, pdo_sqlite
           coverage: none
       - run: composer install --no-interaction --no-progress
       - run: composer lint
@@ -89,7 +89,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: intl, mbstring, pdo_sqlite
+          extensions: intl, mbstring, curl, pdo_sqlite
           coverage: none
       - run: npm install --no-save --no-package-lock playwright-core@1
       - run: |

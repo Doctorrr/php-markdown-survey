@@ -10,13 +10,14 @@ use MarkSurvey\Storage\Database;
 use MarkSurvey\Storage\Ulid;
 
 /**
- * Notification queue. Each channel runs in its own background process; when processes are not
- * available, the queue is sent after the reply (PHP-FPM) or by the cron job.
+ * Notification queue. Each channel runs in its own background process; when that is not possible,
+ * the web process sends the messages itself after the reply. Cron repeats failed ones.
  */
 final class Dispatcher
 {
     private const int MAX_ATTEMPTS = 6;
     private const int LEASE = 120;
+    private const int WEB_BATCH = 5;
 
     public function __construct(
         private readonly Config $config,
@@ -53,18 +54,57 @@ final class Dispatcher
     public function start(): void
     {
         $channels = array_keys($this->channels());
-        $left = array_filter($channels, fn (string $channel): bool => !$this->spawn($channel));
-        if ($left !== [] && function_exists('fastcgi_finish_request')) {
-            fastcgi_finish_request();
-            foreach ($left as $channel) {
-                $this->work($channel);
+        if ($channels === []) {
+            return;
+        }
+        ignore_user_abort(true);
+        // Without the first two functions the reply still leaves now, unless the web server buffers it.
+        match (true) {
+            function_exists('fastcgi_finish_request') => fastcgi_finish_request(),
+            function_exists('litespeed_finish_request') => litespeed_finish_request(),
+            default => flush(),
+        };
+        $php = $this->backgroundPhp($problem);
+        if ($php === null) {
+            $this->log->write('warning', "Background PHP does not work, sending from the web process instead: {$problem}");
+        }
+        foreach ($channels as $channel) {
+            if ($php === null) {
+                $this->work($channel, self::WEB_BATCH);
+            } else {
+                exec($this->command($php, $channel) . ' > /dev/null 2>&1 &');
             }
         }
-        // Anything still queued is picked up by bin/worker.php from cron.
+    }
+
+    /** @return array<string,string|null> channel => error, null when the test message was accepted */
+    public function test(): array
+    {
+        $results = [];
+        foreach ($this->channels() as $channel => $notifier) {
+            try {
+                $notifier->send('MarkSurvey: test message', 'Notifications work.', []);
+                $results[$channel] = null;
+            } catch (\Throwable $e) {
+                $results[$channel] = $e->getMessage();
+            }
+        }
+        return $results;
+    }
+
+    public function unsent(): int
+    {
+        return (int) $this->db->run('SELECT COUNT(*) FROM notifications WHERE sent_at IS NULL')->fetchColumn();
+    }
+
+    /** Makes every unsent message due now. */
+    public function retry(): void
+    {
+        $this->db->run('UPDATE notifications SET attempts = 0, next_at = 0 WHERE sent_at IS NULL');
     }
 
     /** Sends due messages of one channel. Returns the number sent. */
-    public function work(string $channel): int
+    public function work(string $channel, int $limit = 50): int
     {
         $notifier = $this->channels()[$channel] ?? null;
         if ($notifier === null) {
@@ -73,7 +113,7 @@ final class Dispatcher
         $sent = 0;
         $jobs = $this->db->run(
             'SELECT id, response_id, attempts, next_at FROM notifications'
-            . ' WHERE channel = ? AND sent_at IS NULL AND attempts < ? AND next_at <= ? ORDER BY id LIMIT 50',
+            . ' WHERE channel = ? AND sent_at IS NULL AND attempts < ? AND next_at <= ? ORDER BY id LIMIT ' . $limit,
             [$channel, self::MAX_ATTEMPTS, time()],
         )->fetchAll();
         foreach ($jobs as $job) {
@@ -115,25 +155,35 @@ final class Dispatcher
         );
     }
 
-    private function spawn(string $channel): bool
+    /** Finds a command-line PHP that can really run the worker: hostings often have several versions. */
+    private function backgroundPhp(?string &$problem): ?string
     {
         if (!function_exists('exec') || PHP_OS_FAMILY === 'Windows') {
-            return false;
+            $problem = 'exec() is not available';
+            return null;
         }
-        $php = (string) $this->config->get('notify.php_cli', '');
-        if ($php === '') {
-            foreach ([PHP_BINDIR . '/php', '/usr/bin/php', '/usr/local/bin/php'] as $candidate) {
-                if (@is_executable($candidate)) {
-                    $php = $candidate;
-                    break;
-                }
+        $version = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
+        $configured = (string) $this->config->get('notify.php_cli', '');
+        $candidates = $configured !== '' ? [$configured] : array_unique([
+            PHP_BINDIR . '/php' . $version, PHP_BINDIR . '/php', '/usr/bin/php' . $version, '/usr/bin/php', '/usr/local/bin/php',
+        ]);
+        $problems = [];
+        foreach ($candidates as $php) {
+            $output = [];
+            @exec($this->command($php, 'check') . ' 2>&1', $output);
+            $last = trim((string) end($output));
+            if ($last === 'ready') {
+                return $php;
             }
+            $problems[] = $php . ': ' . ($last === '' ? 'no output' : mb_strimwidth($last, 0, 200, '…', 'UTF-8'));
         }
-        if ($php === '') {
-            return false;
-        }
-        $command = escapeshellarg($php) . ' ' . escapeshellarg($this->config->root . '/bin/worker.php') . ' '
-            . escapeshellarg($channel) . ' > /dev/null 2>&1 & echo started';
-        return @exec($command) === 'started';
+        $problem = implode('; ', $problems);
+        return null;
+    }
+
+    private function command(string $php, string $argument): string
+    {
+        return escapeshellarg($php) . ' ' . escapeshellarg($this->config->root . '/bin/worker.php') . ' '
+            . escapeshellarg($argument);
     }
 }

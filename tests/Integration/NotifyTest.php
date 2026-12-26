@@ -7,8 +7,10 @@ namespace MarkSurvey\Tests\Integration;
 use MarkSurvey\Log;
 use MarkSurvey\Notify\Dispatcher;
 use MarkSurvey\Notify\EmailNotifier;
+use MarkSurvey\Notify\OutgoingAddress;
 use MarkSurvey\Notify\TelegramNotifier;
 use MarkSurvey\Tests\AppTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 final class NotifyTest extends AppTestCase
 {
@@ -36,7 +38,7 @@ final class NotifyTest extends AppTestCase
     }
 
     /** @param array<string,mixed> $smtp */
-    private function email(array $smtp, ?array &$calls): EmailNotifier
+    private function email(array $smtp, ?array &$calls, string $ip = ''): EmailNotifier
     {
         $calls = [];
         return new EmailNotifier(
@@ -46,6 +48,7 @@ final class NotifyTest extends AppTestCase
                 $calls[] = $arguments;
                 return true;
             },
+            new OutgoingAddress($ip),
         );
     }
 
@@ -104,6 +107,70 @@ final class NotifyTest extends AppTestCase
         } catch (\RuntimeException $e) {
             self::assertStringNotContainsString('1:abc', $e->getMessage());
         }
+    }
+
+    public function testConnectionsUseTheOutgoingIp(): void
+    {
+        // Linux accepts the whole 127.0.0.0/8 network; other systems may not.
+        if (@stream_socket_server('tcp://127.0.0.2:0') === false) {
+            self::markTestSkipped('127.0.0.2 is not available');
+        }
+        $peer = $this->dir . '/received.txt.peer';
+        foreach (['' => '127.0.0.1:', '127.0.0.2' => '127.0.0.2:'] as $ip => $expected) {
+            $smtp = ['host' => 'localhost', 'port' => $this->server('smtp'), 'encryption' => 'none', 'timeout' => 3];
+            $this->email($smtp, $calls, $ip)->send('Subject', 'Summary', []);
+            self::assertSame([], $calls);
+            self::assertStringStartsWith($expected, (string) file_get_contents($peer));
+
+            // Through the config, as in production.
+            $port = $this->server('telegram');
+            $telegram = ['bot_token' => '1:abc', 'chat_id' => '42', 'api_url' => "http://localhost:{$port}"];
+            $this->configure(['outgoing_ip' => $ip, 'notify' => ['telegram' => $telegram]]);
+            $channels = new Dispatcher($this->config, $this->db(), new Log($this->dir . '/app.log'))->channels();
+            $channels['telegram']->send('New', 'Summary', []);
+            self::assertStringStartsWith($expected, (string) file_get_contents($peer));
+            $request = (string) file_get_contents($this->dir . '/received.txt');
+            self::assertStringContainsString("\r\nHost: localhost:{$port}\r\n", $request);
+            self::assertSame(1, substr_count($request, 'Host: '));
+        }
+    }
+
+    /** @return array<string,array{string,string}> */
+    public static function unusableAddresses(): array
+    {
+        return [
+            'address of another server' => ['203.0.113.5', 'not available on this server'],
+            'not an address' => ['example', 'is not an IP address'],
+            'address with a port' => ['127.0.0.1:25', 'is not an IP address'],
+        ];
+    }
+
+    #[DataProvider('unusableAddresses')]
+    public function testNothingIsSentFromAnotherAddress(string $ip, string $reason): void
+    {
+        $url = 'http://127.0.0.1:' . $this->server('telegram');
+        $settings = ['bot_token' => '1:abc', 'chat_id' => '42', 'api_url' => $url];
+        try {
+            new TelegramNotifier($settings, new OutgoingAddress($ip))->send('New', 'Summary', []);
+            self::fail('Expected an exception');
+        } catch (\RuntimeException $e) {
+            self::assertStringContainsString($reason, $e->getMessage());
+        }
+        $smtp = ['host' => '127.0.0.1', 'port' => $this->server('smtp'), 'encryption' => 'none', 'timeout' => 3];
+        $this->email($smtp, $calls, $ip)->send('Subject', 'Summary', []);
+        self::assertCount(1, $calls, 'mail() is still the fallback');
+        self::assertStringContainsString($reason, (string) file_get_contents($this->dir . '/app.log'));
+        self::assertFileDoesNotExist($this->dir . '/received.txt.peer');
+    }
+
+    public function testIpVersionsAreNotMixed(): void
+    {
+        if (@stream_socket_server('tcp://[::1]:0') === false) {
+            self::markTestSkipped('IPv6 is not available');
+        }
+        self::assertSame('[::1]', new OutgoingAddress('::1')->target('[::1]'));
+        $this->expectExceptionMessage('has no IPv6 address');
+        new OutgoingAddress('::1')->target('127.0.0.1');
     }
 
     public function testQueueRetriesAndSendsOnce(): void

@@ -15,8 +15,12 @@ final class EmailNotifier implements Notifier
      * @param array<string,mixed> $settings the "notify.email" block of config.php
      * @param (\Closure(string,string,string,string,string): bool)|null $mail replacement for mail() in tests
      */
-    public function __construct(private readonly array $settings, private readonly Log $log, ?\Closure $mail = null)
-    {
+    public function __construct(
+        private readonly array $settings,
+        private readonly Log $log,
+        ?\Closure $mail = null,
+        private readonly OutgoingAddress $outgoing = new OutgoingAddress(),
+    ) {
         $this->mail = $mail ?? static fn (string $to, string $subject, string $body, string $headers, string $params): bool
             => function_exists('mail') && @mail($to, $subject, $body, $headers, $params);
     }
@@ -50,6 +54,7 @@ final class EmailNotifier implements Notifier
                     (string) ($smtp['user'] ?? ''),
                     (string) ($smtp['pass'] ?? ''),
                     (int) ($smtp['timeout'] ?? 10),
+                    $this->outgoing,
                 )->send($from, $to, "To: {$to}\r\nSubject: {$subject}\r\nDate: " . date(DATE_RFC2822)
                     . "\r\nMessage-ID: <{$id}>\r\n{$headers}\r\n\r\n{$body}");
                 return;

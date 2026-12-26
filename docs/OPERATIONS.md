@@ -79,6 +79,20 @@ Every submission is queued, then sent by a separate process for each channel. If
 - Email: use a `from` address on your own domain, with SPF and DKIM configured. An empty SMTP host means PHP `mail()`.
 - Telegram: create a bot with @BotFather and set `bot_token` and `chat_id`. Answers are not included unless you enable `include_answers`, because Telegram is a third-party service.
 
+### Servers with several IP addresses
+
+Set `outgoing_ip` in `config.local.php` to choose the address for connections to SMTP and Telegram, for example when SPF or a firewall allows only one:
+
+```php
+'outgoing_ip' => '203.0.113.10',
+```
+
+- The address must belong to the server; `hostname -I` lists them on Linux. Behind NAT, use the internal address.
+- An IPv4 address connects only to IPv4 servers, and an IPv6 address only to IPv6 servers.
+- If the address cannot be used, nothing is sent from another one: the reason goes to `data/app.log`, and Telegram messages are retried.
+- PHP `mail()` ignores this setting, because the hosting's own mail server makes the connection. This includes the fallback after an SMTP error.
+- Database connections are not affected.
+
 ## Another interface language
 
 Copy `lang/en.php` to `lang/{code}.php`, translate the values and run `composer test`, which checks that no text is missing.

@@ -64,6 +64,10 @@ return [
     // Addresses of your own reverse proxies. X-Forwarded-For is ignored unless the request comes from one of them.
     'trusted_proxies' => [],
 
+    // Local IP address for connections to SMTP and Telegram, if the server has several (IPv4 or IPv6).
+    // An empty string lets the system choose. PHP mail() is not affected: the hosting's mail server sends those.
+    'outgoing_ip' => '',
+
     // How long an open form stays valid, in seconds.
     'csrf_ttl' => 86400,
 

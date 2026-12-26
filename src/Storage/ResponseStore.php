@@ -24,7 +24,8 @@ final class ResponseStore
     {
         $row = $this->row($form, $t, $answers);
         $hash = $this->tokenHash($token);
-        for ($attempt = 0; $attempt < 2; $attempt++) {
+        // The transaction is repeated if a parallel request adds the same row or causes a deadlock.
+        return $this->db->transaction(function () use ($survey, $t, $hash, $row): bool {
             $updated = $this->db->run(
                 'UPDATE responses SET locale = ?, email = ?, data = ?, data_text = ?, updated_at = ?'
                 . ' WHERE survey = ? AND token_hash = ? AND completed_at IS NULL',
@@ -37,16 +38,9 @@ final class ResponseStore
             if ($existing !== null) {
                 return $existing['completed_at'] === null;
             }
-            try {
-                $this->insert($survey, $t->locale, $hash, null, $row, null, null, null);
-                return true;
-            } catch (\PDOException $e) {
-                if (!Database::isConflict($e)) {
-                    throw $e;
-                }
-            }
-        }
-        return true;
+            $this->insert($survey, $t->locale, $hash, null, $row, null, null, null);
+            return true;
+        });
     }
 
     /**

@@ -25,6 +25,22 @@ const step = async (name, work) => { await work(); console.log(`ok - ${name}`); 
 
 try {
   const page = await open();
+  await step('every link to a file of this site opens, including the policy', async () => {
+    for (const lang of ['en', 'ru', 'es', 'zh']) {
+      await page.goto(`${url}?lang=${lang}`);
+      const policy = page.locator('label[for] a[href$=".pdf"], .form-check a[href$=".pdf"]').first();
+      const [tab] = await Promise.all([page.context().waitForEvent('page'), policy.click()]);
+      await tab.close();
+      assert.equal(await page.isChecked('[name=consent]'), false, 'opening the policy must not give consent');
+      const hrefs = await page.locator('main a[href]').evaluateAll((all) => all.map((a) => a.href.split('#')[0]));
+      for (const href of new Set(hrefs.filter((h) => h.startsWith(new URL(url).origin)))) {
+        const reply = await page.request.get(href);
+        assert.equal(reply.status(), 200, href);
+        if (href.endsWith('.pdf')) assert.equal((await reply.body()).subarray(0, 5).toString(), '%PDF-');
+      }
+    }
+    await page.goto(url);
+  });
   await step('answers are saved after moving to the next field', async () => {
     const saved = page.waitForResponse((r) => r.request().method() === 'POST');
     await page.fill('[name=name]', 'Ann');

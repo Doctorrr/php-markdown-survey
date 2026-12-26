@@ -97,7 +97,7 @@ The value before the colon is stored in `data`, the label is shown. A value can 
 
 Paragraphs, bulleted lists, `**bold**`, `` `code` ``, `[links](https://example.com)` and images. HTML is shown as text.
 
-- Links: `https://`, `http://`, `mailto:` and PDF files next to `index.php`, such as `[policy](privacy.pdf)`.
+- Links: `https://`, `http://`, `mailto:` and PDF files next to `index.php`, such as `[policy](privacy.pdf)`. `php bin/lint.php` reports missing files.
 - Images: `![Description](photo.jpg)`, where the file (`jpg`, `jpeg`, `png` or `webp`) is next to `index.php`. File names may contain Latin letters, digits, `-` and `_`.
 
 ## Agent prompt

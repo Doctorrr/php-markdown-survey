@@ -29,11 +29,12 @@ final class Dispatcher
     public function channels(): array
     {
         $channels = [];
+        $outgoing = new OutgoingAddress((string) $this->config->get('outgoing_ip', ''));
         if ((string) $this->config->get('notify.email.to', '') !== '') {
-            $channels['email'] = new EmailNotifier((array) $this->config->get('notify.email'), $this->log);
+            $channels['email'] = new EmailNotifier((array) $this->config->get('notify.email'), $this->log, null, $outgoing);
         }
         if ((string) $this->config->get('notify.telegram.bot_token', '') !== '') {
-            $channels['telegram'] = new TelegramNotifier((array) $this->config->get('notify.telegram'));
+            $channels['telegram'] = new TelegramNotifier((array) $this->config->get('notify.telegram'), $outgoing);
         }
         return $channels;
     }

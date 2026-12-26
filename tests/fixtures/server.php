@@ -9,6 +9,7 @@ $server = stream_socket_server('tcp://127.0.0.1:0');
 echo substr((string) strrchr(stream_socket_get_name($server, false), ':'), 1), "\n";
 $client = stream_socket_accept($server, 20);
 $received = '';
+file_put_contents($file . '.peer', stream_socket_get_name($client, true));
 
 if ($mode === 'telegram') {
     $length = 0;

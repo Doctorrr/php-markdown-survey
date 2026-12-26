@@ -10,8 +10,10 @@ final class TelegramNotifier implements Notifier
     private const int LIMIT = 4000;
 
     /** @param array<string,mixed> $settings the "notify.telegram" block of config.php */
-    public function __construct(private readonly array $settings)
-    {
+    public function __construct(
+        private readonly array $settings,
+        private readonly OutgoingAddress $outgoing = new OutgoingAddress(),
+    ) {
     }
 
     public function includesAnswers(): bool
@@ -29,9 +31,14 @@ final class TelegramNotifier implements Notifier
             $text = mb_substr($text, 0, self::LIMIT, 'UTF-8') . '…';
         }
         $base = (string) ($this->settings['api_url'] ?? 'https://api.telegram.org');
-        $context = stream_context_create(['http' => [
+        $host = (string) parse_url($base, PHP_URL_HOST);
+        $port = parse_url($base, PHP_URL_PORT);
+        $target = $this->outgoing->target($host);
+        // The connection may go to a resolved address, so the real name is given in "Host" and for the certificate.
+        $base = substr_replace($base, $target, (int) strpos($base, $host), strlen($host));
+        $context = stream_context_create(['ssl' => ['peer_name' => $host], 'http' => [
             'method' => 'POST',
-            'header' => 'Content-Type: application/json',
+            'header' => ['Content-Type: application/json', 'Host: ' . $host . ($port === null ? '' : ":{$port}")],
             'content' => json_encode([
                 'chat_id' => (string) $this->settings['chat_id'],
                 'text' => $text,
@@ -39,7 +46,7 @@ final class TelegramNotifier implements Notifier
             ], JSON_THROW_ON_ERROR),
             'timeout' => 15,
             'ignore_errors' => true,
-        ]]);
+        ]] + $this->outgoing->context());
         // The address contains the bot token: keep it out of every error message.
         $reply = @file_get_contents("{$base}/bot{$this->settings['bot_token']}/sendMessage", false, $context);
         $result = $reply === false ? null : json_decode($reply, true);

@@ -17,16 +17,20 @@ final class SmtpClient
         private readonly string $user,
         private readonly string $pass,
         private readonly int $timeout,
+        private readonly OutgoingAddress $outgoing = new OutgoingAddress(),
     ) {
     }
 
     /** @param string $message complete message with headers and CRLF line ends */
     public function send(string $from, string $to, string $message): void
     {
-        $context = stream_context_create(['ssl' => ['peer_name' => $this->host, 'SNI_enabled' => true]]);
+        $target = $this->outgoing->target($this->host);
+        $context = stream_context_create(
+            ['ssl' => ['peer_name' => $this->host, 'SNI_enabled' => true]] + $this->outgoing->context(),
+        );
         $scheme = $this->encryption === 'ssl' ? 'ssl' : 'tcp';
         $socket = @stream_socket_client(
-            "{$scheme}://{$this->host}:{$this->port}",
+            "{$scheme}://{$target}:{$this->port}",
             $code,
             $error,
             $this->timeout,

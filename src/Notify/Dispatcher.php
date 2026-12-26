@@ -156,7 +156,7 @@ final class Dispatcher
     }
 
     /** Finds a command-line PHP that can really run the worker: hostings often have several versions. */
-    private function backgroundPhp(?string &$problem): ?string
+    public function backgroundPhp(?string &$problem = null): ?string
     {
         if (!function_exists('exec') || PHP_OS_FAMILY === 'Windows') {
             $problem = 'exec() is not available';

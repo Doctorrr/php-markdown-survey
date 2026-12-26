@@ -81,7 +81,7 @@ Every submission is queued, then sent by a separate process for each channel. If
 
 ### Messages do not arrive
 
-1. Run `php bin/worker.php test` on the server as the site user, not as root (files created by root in `data/` may become read-only for the site). It sends a test message through every channel and prints the exact reason of a failure.
+1. Run `php bin/worker.php test` on the server as the site user, not as root (files created by root in `data/` may become read-only for the site). It sends a test message through every channel and prints the exact reason of a failure. It also shows which PHP the site uses for background sending.
 2. Submit a response and look at the end of `data/app.log`.
 3. If the log says that background PHP does not work, set `notify.php_cli` to the full path of PHP 8.4 or newer, for example `/usr/bin/php8.4`. Use the same path in cron.
 4. Send everything that is still unsent: `php bin/worker.php retry`.

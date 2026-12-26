@@ -224,6 +224,15 @@ final class NotifyTest extends AppTestCase
         self::assertSame(0, new Dispatcher($this->config, $this->db(), new Log($this->dir . '/app.log'))->unsent());
     }
 
+    public function testConfiguredPhpIsUsedForBackgroundSending(): void
+    {
+        $php = $this->dir . '/my-php';
+        file_put_contents($php, "#!/bin/sh\nexec " . escapeshellarg(PHP_BINARY) . " \"$@\"\n");
+        chmod($php, 0700);
+        $this->configure(['notify' => ['php_cli' => $php]]);
+        self::assertSame($php, new Dispatcher($this->config, $this->db(), new Log($this->dir . '/app.log'))->backgroundPhp());
+    }
+
     public function testRetrySendsMessagesThatRanOutOfAttempts(): void
     {
         $telegram = ['bot_token' => '1:abc', 'chat_id' => '42', 'api_url' => 'http://127.0.0.1:' . $this->server('telegram')];

@@ -6,6 +6,9 @@ declare(strict_types=1);
 //
 //   */5 * * * * /usr/bin/php /path/to/marksurvey/bin/worker.php
 //
+// The site starts this file with the PHP from "notify.php_cli" in the config, or finds one itself: see Dispatcher.
+// In cron and by hand, the PHP is the one you type in the command.
+//
 // Usage: php bin/worker.php [email|telegram]   send what is due, all channels or one
 //        php bin/worker.php test               send a test message now and show the result
 //        php bin/worker.php retry              send everything unsent, including messages that ran out of attempts
@@ -51,6 +54,8 @@ if ($command === 'test') {
         $failed = $failed || $error !== null;
         echo $channel . ': ' . ($error ?? 'the test message is accepted') . "\n";
     }
+    $php = $dispatcher->backgroundPhp($problem);
+    echo 'PHP the site uses for background sending: ' . ($php ?? "none works, the site will send by itself ({$problem})") . "\n";
     printf("Unsent messages in the queue: %d\n", $dispatcher->unsent());
     exit($failed ? 1 : 0);
 }

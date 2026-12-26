@@ -6,7 +6,7 @@
 2. `/demo/` or your survey opens, and the language menu works.
 3. These addresses return 403 or 404: `/config.php`, `/data/survey.sqlite`, `/surveys/demo.en.md`, `/brand.json`. If any file is shown, the server ignores `.htaccess`: **do not publish the site** until this is fixed.
 4. HTTPS works; then uncomment the redirect in `.htaccess`.
-5. A test response arrives by email and in Telegram. If not, look in `data/app.log`.
+5. `php bin/worker.php test` reports success for every channel, and a test response arrives by email and in Telegram. If not, see [Messages do not arrive](#messages-do-not-arrive).
 6. Both cron jobs from the README run, and a file appears in `data/backups/`.
 7. The consent text and the PDF are your own.
 
@@ -74,10 +74,17 @@ Copy `config.pgsql.example.php` or `config.mysql.example.php` to `config.local.p
 
 ## Notifications
 
-Every submission is queued, then sent by a separate process for each channel. If the hosting does not allow starting processes, cron sends them. Failed messages are repeated up to 6 times.
+Every submission is queued, then sent by a separate process for each channel. If the hosting does not allow starting processes, or its command-line PHP cannot run MarkSurvey, the web process sends them after replying to the visitor and writes the reason to `data/app.log`. Cron repeats failed messages, up to 6 attempts in total.
 
 - Email: use a `from` address on your own domain, with SPF and DKIM configured. An empty SMTP host means PHP `mail()`.
 - Telegram: create a bot with @BotFather and set `bot_token` and `chat_id`. Answers are not included unless you enable `include_answers`, because Telegram is a third-party service.
+
+### Messages do not arrive
+
+1. Run `php bin/worker.php test` on the server as the site user, not as root (files created by root in `data/` may become read-only for the site). It sends a test message through every channel and prints the exact reason of a failure. It also shows which PHP the site uses for background sending.
+2. Submit a response and look at the end of `data/app.log`.
+3. If the log says that background PHP does not work, set `notify.php_cli` to the full path of PHP 8.4 or newer, for example `/usr/bin/php8.4`. Use the same path in cron.
+4. Send everything that is still unsent: `php bin/worker.php retry`.
 
 ### Servers with several IP addresses
 

@@ -58,6 +58,15 @@ final class OutgoingAddress
         return $this->ip === '' ? [] : ['socket' => ['bindto' => $this->bind()]];
     }
 
+    /** @return array<int,mixed> the same for curl */
+    public function curlOptions(): array
+    {
+        return $this->ip === '' ? [] : [
+            CURLOPT_INTERFACE => 'host!' . $this->ip,
+            CURLOPT_IPRESOLVE => $this->v6 ? CURL_IPRESOLVE_V6 : CURL_IPRESOLVE_V4,
+        ];
+    }
+
     private function bind(): string
     {
         return ($this->v6 ? "[{$this->ip}]" : $this->ip) . ':0';

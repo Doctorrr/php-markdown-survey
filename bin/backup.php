@@ -16,7 +16,7 @@ use MarkSurvey\Log;
 use MarkSurvey\Storage\Backup;
 use MarkSurvey\Storage\Database;
 
-if (isset($_SERVER['REQUEST_METHOD'])) {
+if (PHP_SAPI !== 'cli' && isset($_SERVER['REQUEST_METHOD'])) {
     http_response_code(404);
     exit;
 }

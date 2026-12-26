@@ -31,6 +31,10 @@ header_remove('X-Powered-By');
 foreach ($response->headers as $name => $value) {
     header($name . ': ' . $value);
 }
+if ($response->afterSend !== null) {
+    // Lets the browser move on while notifications are being sent.
+    header('Content-Length: ' . strlen($response->body));
+}
 if ($request->method !== 'HEAD') {
     echo $response->body;
 }

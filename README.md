@@ -54,7 +54,7 @@ Save it as `surveys/customers.en.md` and open `https://example.com/customers/`.
 
 ## Requirements
 
-PHP 8.4 or newer with `intl`, `mbstring` and `pdo_sqlite` (or `pdo_pgsql` / `pdo_mysql`), and Apache with `mod_rewrite` and `.htaccess` enabled. For nginx see [Operations](docs/OPERATIONS.md#nginx).
+PHP 8.4 or newer with `intl`, `mbstring` and `pdo_sqlite` (or `pdo_pgsql` / `pdo_mysql`), and Apache with `mod_rewrite` and `.htaccess` enabled. `curl` is recommended for Telegram. For nginx see [Operations](docs/OPERATIONS.md#nginx).
 
 ## Installation
 

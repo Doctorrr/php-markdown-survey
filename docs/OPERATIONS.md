@@ -102,8 +102,7 @@ Copy `lang/en.php` to `lang/{code}.php`, translate the values and run `composer 
 `.htaccess` does not work in nginx. The equivalent for a site in the domain root:
 
 ```nginx
-location ~ ^/assets/[A-Za-z0-9_./-]+\.(css|js)$ { try_files $uri =404; }
-location ~* ^/[A-Za-z0-9_-]+\.(png|jpe?g|webp|svg|pdf)$ { try_files $uri =404; }
+location ~* ^/assets/[A-Za-z0-9_./-]+\.(css|js|png|jpe?g|webp|svg|pdf)$ { try_files $uri =404; }
 location / {
     include fastcgi_params;
     fastcgi_param SCRIPT_FILENAME $document_root/index.php;

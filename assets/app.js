@@ -133,8 +133,8 @@
   window.addEventListener('pageshow', (event) => { if (event.persisted) submitting = false; });
 
   const clear = $('ms-clear');
-  clear.hidden = false;
-  clear.addEventListener('click', () => {
+  if (clear) clear.hidden = false;
+  clear?.addEventListener('click', () => {
     if (!confirm(text.clear_confirm)) return;
     for (const el of controls()) { if (isBox(el)) el.checked = false; else el.value = ''; }
     try { localStorage.removeItem(storageKey); } catch { /* storage may be blocked */ }

@@ -31,7 +31,7 @@ Without JavaScript only steps 1, 3, 4 and 5 happen, and the form still works.
 - **SQL values are always bound and output is always escaped.** `Sanitizer` is an extra layer, not the protection itself.
 - **Consent is not restored from the draft** and has to be given for every submission.
 - **WebMCP uses a JavaScript tool, not form attributes.** Attributes would offer consent checkboxes and the honeypot to agents. The API is still changing: the code supports `window.toolManager`, `document.modelContext` and `navigator.modelContext`.
-- **Bootstrap is stored locally**, so the page makes no external requests.
+- **Bootstrap is stored locally**, so the page makes no external requests unless the site owner adds a counter in `analytics`.
 - **No versions of a survey.** `data_text` keeps the questions as the visitor saw them.
 
 ## Database

@@ -9,8 +9,10 @@ declare(strict_types=1);
  *   php bin/lint.php surveys/my.en.md    one file
  */
 
+use MarkSurvey\Config;
 use MarkSurvey\Parser\ParseException;
 use MarkSurvey\Parser\SurveyParser;
+use MarkSurvey\Render\Analytics;
 use MarkSurvey\Render\Brand;
 use MarkSurvey\Render\Markdown;
 
@@ -82,5 +84,9 @@ foreach ($problems as $problem) {
 }
 if ($problems === []) {
     echo "OK    brand.json: contrast meets WCAG 2.2 AA\n";
+}
+foreach (new Analytics('', (array) Config::load($root)->get('analytics.hosts', []))->invalidHosts as $host) {
+    $failed = true;
+    echo "ERROR config: analytics.hosts: \"{$host}\" must look like https://example.com, without a path\n";
 }
 exit($failed ? 1 : 0);

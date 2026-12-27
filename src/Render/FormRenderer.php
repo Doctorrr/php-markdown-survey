@@ -17,6 +17,9 @@ final class FormRenderer
         'site' => 'url', 'website' => 'url', 'role' => 'organization-title', 'country' => 'country-name',
     ];
 
+    /** The second class stops Yandex Metrica from recording what the visitor types. */
+    private const string TEXT_CLASS = 'form-control ym-disable-keys';
+
     public function __construct(
         private readonly Markdown $markdown,
         private readonly Translator $t,
@@ -39,6 +42,7 @@ final class FormRenderer
         array $values = [],
         array $errors = [],
         bool $autosave = true,
+        bool $clearButton = true,
     ): string {
         $e = Html::e(...);
         $meta = [$this->t->get('questions', ['n' => $survey->questionCount()])];
@@ -77,8 +81,9 @@ final class FormRenderer
         }
         $html .= '<div class="ms-actions"><button type="submit" class="btn btn-primary btn-lg">'
             . $e($this->t->get('submit')) . '</button>'
-            . '<button type="button" class="btn ms-btn-quiet" id="ms-clear" hidden>' . $e($this->t->get('clear'))
-            . '</button></div>';
+            . ($clearButton ? '<button type="button" class="btn ms-btn-quiet" id="ms-clear" hidden>'
+                . $e($this->t->get('clear')) . '</button>' : '')
+            . '</div>';
         $html .= '<p class="ms-status" id="ms-status" role="status" aria-live="polite"></p></form>';
         return $html . '<script type="application/json" id="ms-agent-schema">'
             . json_encode($this->agentTool($survey), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
@@ -219,7 +224,7 @@ final class FormRenderer
             $html = '<div class="ms-links">';
             for ($i = 0, $count = max(3, count($links)); $i < min($count, $this->maxLinks); $i++) {
                 $html .= '<input' . Html::attrs([
-                    'type' => 'text', 'inputmode' => 'url', 'class' => 'form-control', 'id' => "{$id}-{$i}",
+                    'type' => 'text', 'inputmode' => 'url', 'class' => self::TEXT_CLASS, 'id' => "{$id}-{$i}",
                     'name' => $field->key . '[]', 'value' => $links[$i] ?? '', 'maxlength' => $this->textLimit,
                     'autocomplete' => 'off', 'autocapitalize' => 'none', 'spellcheck' => 'false',
                     'aria-label' => $this->t->get('link_n', ['n' => $i + 1]),
@@ -260,7 +265,7 @@ final class FormRenderer
         $base = ['id' => $id, 'name' => $field->key, 'required' => $field->required] + $common;
         if ($field->type === 'textarea') {
             return '<textarea' . Html::attrs($base + [
-                'class' => 'form-control', 'rows' => 4, 'maxlength' => $this->textareaLimit,
+                'class' => self::TEXT_CLASS, 'rows' => 4, 'maxlength' => $this->textareaLimit,
             ]) . ">\n" . Html::e($value) . '</textarea>';
         }
         if ($field->type === 'select') {
@@ -280,7 +285,7 @@ final class FormRenderer
             default => ['text', null],
         };
         return '<input' . Html::attrs($base + [
-            'type' => $type, 'inputmode' => $mode, 'class' => 'form-control', 'value' => $value,
+            'type' => $type, 'inputmode' => $mode, 'class' => self::TEXT_CLASS, 'value' => $value,
             'maxlength' => $this->textLimit,
             'autocomplete' => self::AUTOCOMPLETE[$field->type] ?? self::AUTOCOMPLETE[$field->key] ?? null,
             'autocapitalize' => in_array($field->type, ['url', 'email'], true) ? 'none' : null,

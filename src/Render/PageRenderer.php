@@ -17,6 +17,7 @@ final class PageRenderer
         private readonly string $baseUrl,
         private readonly string $nonce,
         private readonly string $originTrialToken = '',
+        private readonly Analytics $analytics = new Analytics(),
     ) {
     }
 
@@ -73,6 +74,7 @@ final class PageRenderer
             <footer class="ms-footer"><div class="ms-container py-4">{$this->markdown->inline(
                 $this->brand->localized('footer', $this->t->htmlLang),
             )}</div></footer>
+            {$this->analytics->html($this->nonce)}
             </body>
             </html>
 

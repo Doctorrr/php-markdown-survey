@@ -12,6 +12,7 @@ use MarkSurvey\Parser\ParseException;
 use MarkSurvey\Parser\Survey;
 use MarkSurvey\Parser\SurveyParser;
 use MarkSurvey\Parser\SurveyRepository;
+use MarkSurvey\Render\Analytics;
 use MarkSurvey\Render\Brand;
 use MarkSurvey\Render\FormRenderer;
 use MarkSurvey\Render\Html;
@@ -31,11 +32,16 @@ final class App
 {
     private readonly Log $log;
     private readonly string $nonce;
+    private readonly Analytics $analytics;
 
     public function __construct(private readonly Config $config)
     {
         $this->log = new Log($config->dataDir() . '/app.log');
         $this->nonce = bin2hex(random_bytes(16));
+        $this->analytics = new Analytics(
+            (string) $config->get('analytics.code', ''),
+            (array) $config->get('analytics.hosts', []),
+        );
     }
 
     public function handle(Request $request): Response
@@ -56,8 +62,7 @@ final class App
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'same-origin',
             'X-Frame-Options' => 'DENY',
-            'Content-Security-Policy' => "default-src 'none'; script-src 'self'; style-src 'self' 'nonce-{$this->nonce}'; "
-                . "img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+            'Content-Security-Policy' => $this->analytics->policy($this->nonce),
         ];
         return $response;
     }
@@ -241,6 +246,7 @@ final class App
             $answers,
             $errors,
             (bool) $this->config->get('autosave', true),
+            (bool) $this->config->get('form.clear_button', true),
         );
         $links = [];
         foreach ($locales as $locale) {
@@ -257,9 +263,11 @@ final class App
         $body = $survey->thanks === ''
             ? '<p>' . Html::e($t->get('thanks_text')) . '</p>'
             : $markdown->block($survey->thanks);
-        $html = '<div class="ms-intro"><h1>' . Html::e($t->get('thanks_title')) . '</h1>' . $body
-            . '<p class="mt-4"><a href="' . Html::e($this->url($request, $name, $t->locale)) . '">'
-            . Html::e($t->get('back')) . '</a></p></div>';
+        $edit = $this->config->get('form.edit_link', true)
+            ? '<p class="mt-4"><a href="' . Html::e($this->url($request, $name, $t->locale)) . '">'
+                . Html::e($t->get('back')) . '</a></p>'
+            : '';
+        $html = '<div class="ms-intro"><h1>' . Html::e($t->get('thanks_title')) . '</h1>' . $body . $edit . '</div>';
         return new Response(200, $this->pages($request, $t, $markdown)->page($t->get('thanks_title'), $html));
     }
 
@@ -280,6 +288,7 @@ final class App
             $request->baseUrl,
             $this->nonce,
             (string) $this->config->get('webmcp_origin_trial_token', ''),
+            $this->analytics,
         );
     }
 

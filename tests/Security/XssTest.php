@@ -123,6 +123,33 @@ final class XssTest extends AppTestCase
         self::assertDoesNotMatchRegularExpression('~(?:href|src)="(?!https://e\.com/|/assets/demo\.png")~', $html);
     }
 
+    public function testCountersRunOnlyFromListedAddresses(): void
+    {
+        $this->configure(['analytics' => [
+            'code' => "<script async src=\"https://c.example/t.js\"></script>\n<script>start()</script>",
+            'hosts' => ['https://c.example', 'https://*.stat.example', 'wss://c.example',
+                "https://bad.example; script-src 'unsafe-inline'", "https://bad.example\r\nX: 1", 'https://*', '*',
+                "'unsafe-inline'", 'http://bad.example', 'https://bad.example/path', ['https://bad.example']],
+        ]]);
+        foreach ([$this->get('/test/'), $this->get('/test/', ['done' => '1'])] as $response) {
+            $policy = $response->headers['Content-Security-Policy'];
+            preg_match("/script-src 'self' 'nonce-([0-9a-f]{32})' https:/", $policy, $m);
+            self::assertStringContainsString("connect-src 'self' https://c.example https://*.stat.example wss://c.example;", $policy);
+            self::assertStringNotContainsString('bad.example', $policy);
+            self::assertStringNotContainsString('unsafe', $policy);
+            self::assertStringContainsString("<script nonce=\"{$m[1]}\">start()</script>", $response->body);
+            self::assertStringContainsString("<script nonce=\"{$m[1]}\" async src=\"https://c.example/t.js\">", $response->body);
+        }
+    }
+
+    public function testListedAddressesDoNothingWithoutACounter(): void
+    {
+        $default = $this->get('/test/')->headers['Content-Security-Policy'];
+        $this->configure(['analytics' => ['hosts' => ['https://c.example']]]);
+        $withoutNonce = static fn (string $policy): ?string => preg_replace('/nonce-[0-9a-f]+/', '', $policy);
+        self::assertSame($withoutNonce($default), $withoutNonce($this->get('/test/')->headers['Content-Security-Policy']));
+    }
+
     public function testStrictContentSecurityPolicy(): void
     {
         $response = $this->get('/test/');

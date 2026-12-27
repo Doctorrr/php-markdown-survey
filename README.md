@@ -44,8 +44,9 @@ Save it as `surveys/customers.en.md` and open `https://example.com/customers/`.
 - **Accessible**: keyboard navigation, linked labels and errors, focused error summary. Brand color contrast is checked against WCAG 2.2 AA.
 - **Your brand**: logo, footer, colors, font and radius in `brand.json`. The dark theme follows the device.
 - **Protected**: form tokens, honeypot, rate limits, bound SQL values, escaped output and a strict Content Security Policy.
-- **Your data**: SQLite by default, PostgreSQL and MySQL/MariaDB through the config. No external requests from the page.
+- **Your data**: SQLite by default, PostgreSQL and MySQL/MariaDB through the config. No external requests from the page unless you add a counter.
 - **Notifications**: email (SMTP with a `mail()` fallback) and Telegram, sent in the background so visitors do not wait.
+- **Optional counters**: Google Analytics, Yandex Metrica or another service through the config, limited to the addresses you list.
 - **AI agents**: browsers with WebMCP can fill in the form for the visitor. Agents cannot give consent or submit.
 
 | Dark theme | Phone | Errors |

@@ -100,6 +100,41 @@ Set `outgoing_ip` in `config.local.php` to choose the address for connections to
 - PHP `mail()` ignores this setting, because the hosting's own mail server makes the connection. This includes the fallback after an SMTP error.
 - Database connections are not affected.
 
+## Counters
+
+Put the code from your analytics service into `analytics.code` in `config.local.php` and list the addresses it uses in `analytics.hosts`. The page's Content Security Policy blocks every other address. `php bin/lint.php` reports addresses written incorrectly.
+
+Google Analytics without advertising features:
+
+```php
+'analytics' => [
+    'code' => <<<'HTML'
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-XXXXXXXXXX');
+        </script>
+        HTML,
+    'hosts' => [
+        'https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.google.com',
+    ],
+],
+```
+
+For Yandex Metrica, paste its code the same way and start with these addresses:
+
+```php
+'hosts' => ['https://mc.yandex.ru', 'https://mc.yandex.com', 'https://yastatic.net', 'wss://mc.yandex.ru', 'wss://mc.yandex.com'],
+```
+
+Services change their addresses: see the current lists of [Google](https://developers.google.com/tag-platform/security/guides/csp) and [Yandex](https://yandex.ru/support/metrica/en/code/install-counter-csp). If the counter shows no visits, open the browser console: it names every blocked address.
+
+- To count submissions, use the thank-you page as a goal: its address contains `done=1`.
+- Counters load **before** the visitor gives consent and send data to a third party. Ask your lawyer whether you may do that and what the privacy policy must say.
+- The code runs on the page with the answers, so add only services you trust. Session recording can show answers: typed text is marked as private for Yandex Metrica, but chosen options are not. Keep recording (Session Replay) off, or check what it stores.
+
 ## Another interface language
 
 Copy `lang/en.php` to `lang/{code}.php`, translate the values and run `composer test`, which checks that no text is missing.

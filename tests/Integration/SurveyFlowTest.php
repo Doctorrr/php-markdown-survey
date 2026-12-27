@@ -209,4 +209,13 @@ final class SurveyFlowTest extends AppTestCase
         $completed = array_filter($this->rows(), static fn (array $r): bool => $r['completed_at'] !== null);
         self::assertCount(1, $completed, 'one email must stay one completed response');
     }
+
+    public function testButtonsCanBeHidden(): void
+    {
+        self::assertStringContainsString('id="ms-clear"', $this->get('/test/')->body);
+        self::assertStringContainsString('Edit my answers', $this->get('/test/', ['done' => '1'])->body);
+        $this->configure(['form' => ['clear_button' => false, 'edit_link' => false]]);
+        self::assertStringNotContainsString('id="ms-clear"', $this->get('/test/')->body);
+        self::assertStringNotContainsString('Edit my answers', $this->get('/test/', ['done' => '1'])->body);
+    }
 }

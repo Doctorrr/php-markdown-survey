@@ -20,7 +20,7 @@ Run the suite on another database with `TEST_DB_DRIVER`, `TEST_DB_DSN`, `TEST_DB
 - Bind every SQL value. Escape every output with `Html`. Never print survey or visitor text directly.
 - Keep `sqlite.sql`, `pgsql.sql` and `mysql.sql` in step.
 - The form must work without JavaScript, with a keyboard and at a width of 320 px.
-- No inline scripts and no external requests: the Content Security Policy blocks them.
+- No inline scripts and no external requests: the Content Security Policy blocks them. The only exception is the site owner's own `analytics` block in the config.
 - Agents and scripts must never tick consent fields or submit for the visitor.
 - A new interface text goes into every file in `lang/`.
 - A new field type touches `Field`, `SurveyParser`, `FormRenderer` (including `agentTool`), `AnswerValidator`, `ResponseStore`, `docs/FORMAT.md` and all demo surveys.

@@ -68,6 +68,22 @@ return [
     // An empty string lets the system choose. PHP mail() is not affected: the hosting's mail server sends those.
     'outgoing_ip' => '',
 
+    'form' => [
+        // Button under the form that clears the answers in the browser. Useful on shared computers.
+        'clear_button' => true,
+        // "Edit my answers" on the thank-you page. Hiding it does not forbid changes: a visitor who opens
+        // the form again in the same browser can still send new answers.
+        'edit_link' => true,
+    ],
+
+    // Visitor counters such as Google Analytics, on every page. Examples and privacy notes: docs/OPERATIONS.md.
+    'analytics' => [
+        // The code exactly as the service gives it, with its <script> tags. An empty string turns counters off.
+        'code' => '',
+        // Addresses the counter may use, such as 'https://www.googletagmanager.com'. All others are blocked.
+        'hosts' => [],
+    ],
+
     // How long an open form stays valid, in seconds.
     'csrf_ttl' => 86400,
 

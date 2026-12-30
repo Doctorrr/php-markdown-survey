@@ -41,7 +41,7 @@ Save it as `surveys/customers.en.md` and open `https://example.com/customers/`.
 - **14 field types**: text, textarea, email, link, list of links, phone, number, select, radio, checkbox, checkboxes, scale, required consent and optional invitation consent.
 - **Multilingual**: `customers.en.md`, `customers.es.md`, `customers.zh.md` and so on get a language menu automatically.
 - **Nothing is lost**: answers are saved on every field change, on the server and in the browser.
-- **Accessible**: keyboard navigation, linked labels and errors, focused error summary. Brand color contrast is checked against WCAG 2.2 AA.
+- **Accessible**: keyboard navigation, linked labels and errors. The browser points at a missed field before sending; the server checks again and lists what is left. Brand color contrast is checked against WCAG 2.2 AA.
 - **Your brand**: logo, footer, colors, font and radius in `brand.json`. The dark theme follows the device.
 - **Protected**: form tokens, honeypot, rate limits, bound SQL values, escaped output and a strict Content Security Policy.
 - **Your data**: SQLite by default, PostgreSQL and MySQL/MariaDB through the config. No external requests from the page unless you add a counter.

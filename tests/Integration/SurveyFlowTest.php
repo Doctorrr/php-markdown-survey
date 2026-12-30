@@ -218,4 +218,11 @@ final class SurveyFlowTest extends AppTestCase
         self::assertStringNotContainsString('id="ms-clear"', $this->get('/test/')->body);
         self::assertStringNotContainsString('Edit my answers', $this->get('/test/', ['done' => '1'])->body);
     }
+
+    public function testBrowserValidationIsOn(): void
+    {
+        $html = $this->get('/test/')->body;
+        self::assertStringNotContainsString('novalidate', $html);
+        self::assertMatchesRegularExpression('/<input[^>]* required[ >]/', $html);
+    }
 }

@@ -23,6 +23,7 @@ Run the suite on another database with `TEST_DB_DRIVER`, `TEST_DB_DSN`, `TEST_DB
 - No inline scripts and no external requests: the Content Security Policy blocks them. The only exception is the site owner's own `analytics` block in the config.
 - Agents and scripts must never tick consent fields or submit for the visitor.
 - A new interface text goes into every file in `lang/`.
+- The browser's own form validation stays on: do not add `novalidate`. The server check and its error list are the fallback.
 - A new field type touches `Field`, `SurveyParser`, `FormRenderer` (including `agentTool`), `AnswerValidator`, `ResponseStore`, `docs/FORMAT.md` and all demo surveys.
 - Never commit `config.local.php` or anything from `data/`.
 

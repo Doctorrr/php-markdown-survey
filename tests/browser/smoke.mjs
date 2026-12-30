@@ -74,7 +74,28 @@ try {
     assert.equal(await page.getAttribute('html', 'lang'), 'es');
     assert.equal(await page.inputValue('[name=name]'), 'Ann');
   });
-  await step('a missing consent moves focus to the error summary', async () => {
+  await step('the browser stops an incomplete form at the first missed field', async () => {
+    const posts = [];
+    const count = (r) => { if (r.isNavigationRequest() && r.method() === 'POST') posts.push(r.url()); };
+    page.on('request', count);
+    const stopsAt = async (name) => {
+      await page.click('#survey-form button[type=submit]');
+      await page.waitForFunction((n) => document.activeElement.name === n, name);
+      assert.notEqual(await page.evaluate(() => document.activeElement.validationMessage), '');
+    };
+    await page.fill('[name=name]', '');
+    await stopsAt('name');
+    await page.fill('[name=name]', 'Ann');
+    await page.fill('[name=email]', 'ann@');
+    await stopsAt('email');
+    await page.fill('[name=email]', 'ann@example.com');
+    await stopsAt('consent');
+    page.off('request', count);
+    assert.deepEqual(posts, []);
+    assert.equal(await page.locator('#ms-errors').count(), 0);
+  });
+  await step('without the browser check the server lists the errors', async () => {
+    await page.evaluate(() => { document.getElementById('survey-form').noValidate = true; });
     await page.click('#survey-form button[type=submit]');
     await page.waitForSelector('#ms-errors');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'ms-errors');

@@ -91,10 +91,13 @@
       if (el.validity.valueMissing) el.setCustomValidity(el.dataset.missing ?? '');
       else if (el.validity.typeMismatch) el.setCustomValidity(el.dataset.mismatch ?? '');
     }
+    // Safari would cut the field off at the top of the window; a field already in view does not move.
+    controls().find((el) => !el.validity.valid)?.scrollIntoView({ block: 'nearest' });
   });
+  // In the capture phase, because Firefox checks right on the field whether the hint can be closed.
   form.addEventListener('input', (event) => {
     for (const el of controls()) if (el.name === event.target.name) el.setCustomValidity('');
-  });
+  }, true);
 
   // --- Autosave ----------------------------------------------------------
 

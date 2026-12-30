@@ -87,7 +87,13 @@ try {
     };
     await page.fill('[name=name]', '');
     await stopsAt('name', 'Rellene «Su nombre».');
+    // Firefox closes the hint only if the field is already valid when its own input listener runs.
+    await page.evaluate(() => {
+      const field = document.querySelector('[name=name]');
+      field.addEventListener('input', () => { window.validOnInput = field.validity.valid; }, { once: true });
+    });
     await page.fill('[name=name]', 'Ann');
+    assert.equal(await page.evaluate(() => window.validOnInput), true);
     await page.fill('[name=email]', 'ann@');
     await stopsAt('email', '«Correo electrónico» debe ser un correo electrónico, como name@example.com.');
     await page.fill('[name=email]', 'ann@example.com');

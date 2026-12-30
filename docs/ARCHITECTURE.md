@@ -18,7 +18,7 @@ Plain PHP without a framework. `index.php` builds a `Request`, passes it to `App
 
 1. `GET /{survey}/` shows the form with a CSRF token and a random private response token. The browser keeps the response token and the draft in `localStorage`.
 2. When a field changes, the browser sends the whole form with `_action=autosave`. Invalid values are skipped and a draft row is saved.
-3. On submit all answers are validated. Errors return the form with status 422; success redirects to the thank-you page.
+3. On submit the browser checks required fields and email. The server then validates all answers. Errors return the form with status 422; success redirects to the thank-you page.
 4. The response is matched by its private token, or by email if `match_by_email` is on, and is then updated or created.
 5. Notifications go into a queue and a background process sends them after the response.
 

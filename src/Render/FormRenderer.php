@@ -55,7 +55,7 @@ final class FormRenderer
         $html .= $this->agentPanel($survey);
         $html .= $this->errorSummary($survey, $errors);
         $html .= '<form' . Html::attrs([
-            'id' => 'survey-form', 'method' => 'post', 'action' => $action, 'novalidate' => true,
+            'id' => 'survey-form', 'method' => 'post', 'action' => $action,
             'accept-charset' => 'UTF-8', 'tabindex' => '-1',
             'data-survey' => $name,
             'data-autosave' => $autosave ? '1' : '0',

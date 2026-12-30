@@ -206,7 +206,7 @@ final class FormRenderer
                 'type' => 'checkbox', 'class' => 'form-check-input', 'id' => $id, 'name' => $field->key, 'value' => '1',
                 'checked' => $value === true, 'required' => $field->required,
                 'data-consent' => $field->isConsent(),
-            ] + $common) . "><label class=\"form-check-label\" for=\"{$id}\">{$label}</label>{$hint}{$message}</div>\n";
+            ] + $this->hints($field) + $common) . "><label class=\"form-check-label\" for=\"{$id}\">{$label}</label>{$hint}{$message}</div>\n";
         }
         if (in_array($field->type, ['radio', 'checkboxes', 'scale', 'urls'], true)) {
             return '<fieldset' . Html::attrs(['class' => 'ms-field', 'id' => $id] + $common) . "><legend>{$label}</legend>"
@@ -252,7 +252,7 @@ final class FormRenderer
                 'name' => $field->key . ($multiple ? '[]' : ''), 'value' => $option,
                 'checked' => in_array((string) $option, $selected, true),
                 'required' => $field->required && !$multiple,
-            ]) . "><label class=\"form-check-label\" for=\"{$optionId}\">" . $this->markdown->inline($label)
+            ] + ($multiple ? [] : $this->hints($field))) . "><label class=\"form-check-label\" for=\"{$optionId}\">" . $this->markdown->inline($label)
                 . '</label></div>';
         }
         return $html . ($field->type === 'scale' ? '</div>' : '');
@@ -262,7 +262,8 @@ final class FormRenderer
     private function control(Field $field, mixed $value, string $id, array $common): string
     {
         $value = is_scalar($value) ? (string) $value : '';
-        $base = ['id' => $id, 'name' => $field->key, 'required' => $field->required] + $common;
+        $base = ['id' => $id, 'name' => $field->key, 'required' => $field->required]
+            + $this->hints($field) + $common;
         if ($field->type === 'textarea') {
             return '<textarea' . Html::attrs($base + [
                 'class' => self::TEXT_CLASS, 'rows' => 4, 'maxlength' => $this->textareaLimit,
@@ -291,6 +292,21 @@ final class FormRenderer
             'autocapitalize' => in_array($field->type, ['url', 'email'], true) ? 'none' : null,
             'spellcheck' => in_array($field->type, ['url', 'email'], true) ? 'false' : null,
         ]) . '>';
+    }
+
+    /**
+     * Texts for the browser's own validation hints, the same as the server's errors.
+     *
+     * @return array<string,string|null>
+     */
+    private function hints(Field $field): array
+    {
+        $label = ['field' => $field->plainLabel()];
+        return [
+            'data-missing' => $field->required
+                ? $this->t->get($field->isConsent() ? 'err_consent' : 'err_required', $label) : null,
+            'data-mismatch' => $field->type === 'email' ? $this->t->get('err_email', $label) : null,
+        ];
     }
 
     /** @return array<string,string> */

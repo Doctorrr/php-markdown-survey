@@ -81,6 +81,24 @@
     button.addEventListener('click', () => addLink(box)?.focus());
   }
 
+  // --- Validation hints --------------------------------------------------
+
+  // The browser checks the fields and shows the hint; only its text is replaced, in the language of the survey.
+  // The click comes before the check, also when the form is sent with Enter.
+  form.querySelector('[type="submit"]').addEventListener('click', () => {
+    for (const el of controls()) {
+      el.setCustomValidity('');
+      if (el.validity.valueMissing) el.setCustomValidity(el.dataset.missing ?? '');
+      else if (el.validity.typeMismatch) el.setCustomValidity(el.dataset.mismatch ?? '');
+    }
+    // Safari would cut the field off at the top of the window; a field already in view does not move.
+    controls().find((el) => !el.validity.valid)?.scrollIntoView({ block: 'nearest' });
+  });
+  // In the capture phase, because Firefox checks right on the field whether the hint can be closed.
+  form.addEventListener('input', (event) => {
+    for (const el of controls()) if (el.name === event.target.name) el.setCustomValidity('');
+  }, true);
+
   // --- Autosave ----------------------------------------------------------
 
   let lastSent = JSON.stringify(collect());

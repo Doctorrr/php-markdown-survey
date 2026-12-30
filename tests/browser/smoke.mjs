@@ -78,18 +78,20 @@ try {
     const posts = [];
     const count = (r) => { if (r.isNavigationRequest() && r.method() === 'POST') posts.push(r.url()); };
     page.on('request', count);
-    const stopsAt = async (name) => {
+    // Chrome hides the hint during smooth scrolling.
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto');
+    const stopsAt = async (name, hint) => {
       await page.click('#survey-form button[type=submit]');
       await page.waitForFunction((n) => document.activeElement.name === n, name);
-      assert.notEqual(await page.evaluate(() => document.activeElement.validationMessage), '');
+      assert.equal(await page.evaluate(() => document.activeElement.validationMessage), hint);
     };
     await page.fill('[name=name]', '');
-    await stopsAt('name');
+    await stopsAt('name', 'Rellene «Su nombre».');
     await page.fill('[name=name]', 'Ann');
     await page.fill('[name=email]', 'ann@');
-    await stopsAt('email');
+    await stopsAt('email', '«Correo electrónico» debe ser un correo electrónico, como name@example.com.');
     await page.fill('[name=email]', 'ann@example.com');
-    await stopsAt('consent');
+    await stopsAt('consent', 'Necesitamos su consentimiento para enviar: «Acepto el tratamiento de mis datos según la política de privacidad».');
     page.off('request', count);
     assert.deepEqual(posts, []);
     assert.equal(await page.locator('#ms-errors').count(), 0);

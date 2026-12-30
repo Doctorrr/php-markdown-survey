@@ -48,3 +48,8 @@ main { flex: 1; width: 100%; }
 #survey-form:focus { outline: none; }
 .ms-errors:focus { outline: 3px solid var(--ms-danger); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Chrome hides its validation hint while the page scrolls smoothly, which Bootstrap turns on. */
+:root { scroll-behavior: auto; }
+/* Keeps the label visible when the browser scrolls to a missed field. */
+.form-control, .form-select, .form-check-input { scroll-margin-top: 7rem; }
